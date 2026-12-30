@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGrid Forge</title>
+<style>
+:root{
+  --text:#f4f6fb; --muted:#aab3c8; --accent:#7ee8d0; --accent2:#9d8cff;
+  --warn:#ffb86b; --bad:#ff7a8a; --ok:#7ee8d0;
+  --glass:rgba(255,255,255,.10); --glass-border:rgba(255,255,255,.26);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(1100px 800px at 8% -10%, #3b2d7a 0%, transparent 60%),
+    radial-gradient(900px 700px at 100% 20%, #0f5c63 0%, transparent 55%),
+    linear-gradient(160deg,#0a0c18,#131a2d 60%,#090e1b);
+  background-attachment:fixed;
+}
+header{max-width:1280px;margin:0 auto;padding:28px 24px 4px}
+h1{font-size:30px;margin:0;letter-spacing:-.02em}
+header p{color:var(--muted);margin:6px 0 0;max-width:680px}
+.layout{max-width:1280px;margin:0 auto;padding:16px 24px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media(max-width:920px){.layout{grid-template-columns:1fr}}
+.sticky{position:sticky;top:16px;display:grid;gap:18px}
+@media(max-width:920px){.sticky{position:static}}
+
+.glass{
+  position:relative; overflow:hidden;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:26px;
+  backdrop-filter:blur(24px) saturate(170%);
+  -webkit-backdrop-filter:blur(24px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.06), 0 24px 60px rgba(0,0,0,.35);
+  padding:20px;
+}
+.glass::before{
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 38%);
+}
+.glass > *{position:relative}
+
+h2{font-size:13px;margin:0 0 14px;color:var(--accent);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding:14px 16px}
+.presets span{color:var(--muted);font-size:13px;margin-right:4px}
+
+.btn{
+  background:linear-gradient(135deg,rgba(126,232,208,.30),rgba(157,140,255,.30));
+  border:1px solid rgba(255,255,255,.34); color:var(--text);
+  padding:10px 16px; border-radius:999px; cursor:pointer;
+  font:inherit; font-size:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .15s ease, filter .15s ease;
+}
+.btn:hover{filter:brightness(1.18)}
+.btn:active{transform:scale(.97)}
+
+.sec{margin-bottom:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.field{display:block}
+.field > span{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field.check{display:flex;align-items:center;gap:10px;grid-column:span 2;font-size:14px;padding-top:4px}
+.field.check input{width:18px;height:18px;accent-color:var(--accent)}
+input[type=number],select{
+  width:100%; background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.18); color:var(--text);
+  border-radius:14px; padding:9px 11px; font:inherit; font-size:14px; outline:none;
+}
+input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(126,232,208,.18)}
+select option{color:#111}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:12px 14px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.stat b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+
+svg#preview{width:100%;height:auto;display:block;border-radius:18px;background:rgba(0,0,0,.18)}
+
+.warn{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.warn li{font-size:14px;padding:10px 12px 10px 30px;border-radius:14px;background:rgba(255,255,255,.06);position:relative;line-height:1.4}
+.warn li::before{content:"";position:absolute;left:12px;top:15px;width:8px;height:8px;border-radius:50%;background:currentColor}
+.warn li.ok{color:var(--ok)}
+.warn li.warn-l{color:var(--warn)}
+.warn li.bad{color:var(--bad)}
+.warn li{color:var(--text)}
+.warn li.ok::before{background:var(--ok)}
+.warn li.warn-l::before{background:var(--warn)}
+.warn li.bad::before{background:var(--bad)}
+
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.note{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 6px}
+footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>OpenGrid Forge</h1>
+  <p>Generatore parametrico di tessere, piastre e cassetti OpenGrid per Bambu Lab A1 mini, con stima di tempi, pesi e costi.</p>
+</header>
+
+<main class="layout">
+  <div>
+    <div class="glass presets">
+      <span>Preset</span>
+      <button class="btn" data-preset="tile">Tessera 1×1</button>
+      <button class="btn" data-preset="base">Piastra 3×3</button>
+      <button class="btn" data-preset="box">Cassetto 2×3</button>
+    </div>
+    <div id="form"></div>
+  </div>
+
+  <div class="sticky">
+    <div class="glass">
+      <h2>Anteprima dall'alto</h2>
+      <svg id="preview" viewBox="0 0 420 300" role="img" aria-label="Anteprima del pezzo"></svg>
+    </div>
+
+    <div class="glass">
+      <h2>Tempi, pesi e costi</h2>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="glass">
+      <h2>Controlli</h2>
+      <ul id="warn" class="warn"></ul>
+    </div>
+
+    <div class="glass">
+      <h2>Esporta</h2>
+      <div class="actions">
+        <button class="btn" id="dlScad">Scarica .scad</button>
+        <button class="btn" id="dlJson">Scarica parametri .json</button>
+        <button class="btn" id="copy">Copia parametri</button>
+      </div>
+    </div>
+
+    <p class="note">Stime indicative: il tempo reale dipende dal profilo di slicing in Bambu Studio e dalla velocità scelta. Controlla sempre nello slicer prima di stampare. Il file .scad si apre in OpenSCAD: F6 per l'anteprima, F7 per l'STL.</p>
+  </div>
+</main>
+
+<footer>Dimensioni di default su passo 42 mm. Verifica le tolleranze di magneti e viti con lo standard OpenGrid che usi.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const BED = {x:180, y:180, z:180};
+const MAT = {
+  'PLA':[1.24,18], 'PETG':[1.27,20], 'PLA-CF':[1.30,32],
+  'TPU':[1.21,28], 'ABS':[1.04,17], 'ASA':[1.07,22], 'Personalizzato':null
+};
+const PRESETS = {
+  tile: {type:'tile', nx:1, ny:1, height:4, magCount:'4'},
+  base: {type:'base', nx:3, ny:3, height:6, magCount:'4', screws:true},
+  box:  {type:'box',  nx:2, ny:3, height:30, wall:1.2, floor:2, magCount:'4'}
+};
+
+const SECTIONS = [
+  {title:'Materiale e costi', items:[
+    {id:'material', label:'Materiale', kind:'select', val:'PLA', options:Object.keys(MAT).map(k=>[k,k])},
+    {id:'density', label:'Densità (g/cm³)', val:1.24, step:0.01},
+    {id:'price', label:'Prezzo bobina (€/kg)', val:18, step:0.5},
+    {id:'power', label:'Potenza media stampante (W)', val:110, step:5},
+    {id:'kwh', label:'Costo energia (€/kWh)', val:0.25, step:0.01},
+  ]},
+  {title:'Geometria', items:[
+    {id:'type', label:'Tipo', kind:'select', val:'base', options:[['base','Piastra con fori'],['tile','Tessera (solo magneti)'],['box','Cassetto / box']]},
+    {id:'pitch', label:'Passo griglia (mm)', val:42, step:0.1, min:20},
+    {id:'nx', label:'Celle X', val:3, step:1, min:1, max:12},
+    {id:'ny', label:'Celle Y', val:3, step:1, min:1, max:12},
+    {id:'height', label:'Altezza (mm)', val:6, step:0.5, min:1},
+    {id:'wall', label:'Spessore pareti (mm)', val:1.2, step:0.1, min:0.4},
+    {id:'floor', label:'Fondo / skin (mm)', val:1.2, step:0.1, min:0.4},
+    {id:'radius', label:'Raggio angoli (mm)', val:4, step:0.5, min:0},
+    {id:'gap', label:'Tolleranza fra tessere (mm)', val:0.4, step:0.05, min:0},
+  ]},
+  {title:'Connettori', items:[
+    {id:'magCount', label:'Magneti per cella', kind:'select', val:'4', options:[['0','Nessuno'],['2','2 (asse X)'],['4','4 (agli angoli)']]},
+    {id:'magD', label:'Diametro magnete (mm)', val:6.2, step:0.1},
+    {id:'magDepth', label:'Profondità foro magnete (mm)', val:3.2, step:0.1},
+    {id:'magOff', label:'Distanza magneti dal centro (mm)', val:14, step:0.5},
+    {id:'screws', label:'Fori vite per cella (solo piastra)', kind:'check', val:true},
+    {id:'screwD', label:'Diametro vite (mm)', val:3.4, step:0.1},
+    {id:'csk', label:'Diametro svasatura (mm)', val:6.5, step:0.1},
+  ]},
+  {title:'Stampa · A1 mini', items:[
+    {id:'nozzle', label:'Ugello (mm)', kind:'select', val:'0.4', options:[['0.2','0.2'],['0.4','0.4'],['0.6','0.6']]},
+    {id:'layer', label:'Altezza layer (mm)', kind:'select', val:'0.2', options:[['0.12','0.12'],['0.16','0.16'],['0.20','0.20'],['0.28','0.28']]},
+    {id:'infill', label:'Riempimento (%)', val:15, step:1, min:0, max:100},
+    {id:'speed', label:'Flusso volumetrico (mm³/s)', val:9, step:0.5, min:1},
+    {id:'qty', label:'Quantità pezzi', val:4, step:1, min:1},
+  ]},
+];
+
+const fmt = (v,d=1) => Number(v).toLocaleString('it-IT',{minimumFractionDigits:d, maximumFractionDigits:d});
+function fmtTime(sec){
+  const s = Math.round(sec), h = Math.floor(s/3600), m = Math.round((s%3600)/60);
+  return h>0 ? `${h} h ${String(m).padStart(2,'0')} min` : `${m} min`;
+}
+
+function buildForm(){
+  const host = $('form');
+  SECTIONS.forEach(sec => {
+    const card = document.createElement('section');
+    card.className = 'glass sec';
+    card.innerHTML = `<h2>${sec.title}</h2><div class="grid"></div>`;
+    const grid = card.querySelector('.grid');
+    sec.items.forEach(it => {
+      const wrap = document.createElement('label');
+      let input;
+      if (it.kind === 'select') {
+        input = document.createElement('select');
+        it.options.forEach(([v,t]) => input.add(new Option(t, v)));
+        input.value = it.val;
+      } else if (it.kind === 'check') {
+        input = document.createElement('input');
+        input.type = 'checkbox'; input.checked = it.val;
+      } else {
+        input = document.createElement('input');
+        input.type = 'number'; input.step = it.step ?? 1;
+        if (it.min != null) input.min = it.min;
+        if (it.max != null) input.max = it.max;
+        input.value = it.val;
+      }
+      input.id = it.id;
+      if (it.kind === 'check') {
+        wrap.className = 'field check';
+        wrap.append(input, document.createTextNode(it.label));
+      } else {
+        wrap.className = 'field';
+        const sp = document.createElement('span'); sp.textContent = it.label;
+        wrap.append(sp, input);
+      }
+      grid.append(wrap);
+      const ev = it.kind === 'num' || (!it.kind) ? 'input' : (it.kind === 'check' ? 'change' : 'change');
+      input.addEventListener(input.type === 'number' ? 'input' : 'change', () => {
+        if (it.id === 'material') applyMaterial();
+        update();
+      });
+    });
+    host.append(card);
+  });
+}
+
+function applyMaterial(){
+  const m = MAT[$('material').value];
+  if (!m) return;
+  $('density').value = m[0];
+  $('price').value = m[1];
+}
+
+function setVals(obj){
+  for (const k in obj) {
+    const el = $(k); if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!obj[k];
+    else el.value = obj[k];
+  }
+  update();
+}
+
+function readP(){
+  const n = id => parseFloat($(id).value) || 0;
+  return {
+    type: $('type').value,
+    pitch: n('pitch'), nx: Math.max(1, Math.round(n('nx'))), ny: Math.max(1, Math.round(n('ny'))),
+    height: n('height'), wall: n('wall'), floor: n('floor'), radius: n('radius'), gap: n('gap'),
+    magCount: parseInt($('magCount').value, 10), magD: n('magD'), magDepth: n('magDepth'), magOff: n('magOff'),
+    screws: $('screws').checked, screwD: n('screwD'), csk: n('csk'),
+    nozzle: parseFloat($('nozzle').value), layer: parseFloat($('layer').value),
+    infill: Math.min(100, Math.max(0, n('infill'))), speed: Math.max(0.5, n('speed')),
+    qty: Math.max(1, Math.round(n('qty'))),
+    material: $('material').value, density: n('density'), price: n('price'),
+    power: n('power'), kwh: n('kwh')
+  };
+}
+
+/* Geometria e stime. Stessa logica del file .scad esportato. */
+function geom(p){
+  const W = p.nx*p.pitch - p.gap, D = p.ny*p.pitch - p.gap;
+  const r = Math.max(0, Math.min(p.radius, W/2, D/2));
+  const corner = 4 - Math.PI;
+  const area = W*D - corner*r*r;
+  const perim = 2*(W+D);
+  const isBox = p.type === 'box';
+  const useScrews = p.type === 'base' && p.screws;
+  const cells = p.nx*p.ny;
+
+  const iw = W - 2*p.wall, id = D - 2*p.wall, ih = p.height - p.floor;
+  const ri = Math.max(0, r - p.wall);
+  const cavity = (isBox && iw>0 && id>0 && ih>0) ? (iw*id - corner*ri*ri)*ih : 0;
+
+  const magVol = p.magCount * Math.PI * (p.magD/2)**2 * p.magDepth;
+  const screwVol = useScrews ? Math.PI*(p.screwD/2)**2 * p.height : 0;
+  const holes = (magVol + screwVol) * cells;
+
+  const solid = Math.max(0, area*p.height - cavity - holes);
+  const shell = isBox ? perim*p.wall*p.height + area*p.floor
+                      : perim*p.wall*p.height + 2*area*p.floor;
+  const skin = Math.min(solid, shell);
+  const material = skin + (solid - skin) * p.infill/100;   // mm³
+
+  const grams = material/1000 * p.density;
+  const layers = Math.ceil(p.height / p.layer);
+  const seconds = (material*1.12)/p.speed + layers*2.5 + 45;
+  const costFil = grams/1000 * p.price;
+  const costEn = seconds/3600 * p.power/1000 * p.kwh;
+
+  const spacing = 4;
+  const fitX = Math.floor(BED.x/(W+spacing)), fitY = Math.floor(BED.y/(D+spacing));
+  const perPlate = Math.max(0, fitX*fitY);
+
+  return {W, D, r, cells, cavity, holes, material, grams, layers, seconds,
+          costFil, costEn, costPiece: costFil+costEn, perPlate, fitX, fitY, useScrews, isBox};
+}
+
+function renderStats(p,g){
+  const q = p.qty;
+  const items = [
+    ['Dimensioni', `${fmt(g.W)} × ${fmt(g.D)} × ${fmt(p.height)} mm`],
+    ['Volume materiale', `${fmt(g.material/1000)} cm³`],
+    ['Peso per pezzo', `${fmt(g.grams)} g`],
+    ['Peso totale', `${fmt(g.grams*q,0)} g`],
+    ['Tempo per pezzo', fmtTime(g.seconds)],
+    ['Tempo totale', fmtTime(g.seconds*q)],
+    ['Pezzi per piatto', g.perPlate ? `${g.perPlate} (${g.fitX}×${g.fitY})` : 'Non entra'],
+    ['Piatti necessari', g.perPlate ? Math.ceil(q/g.perPlate) : '—'],
+    ['Costo per pezzo', `€ ${fmt(g.costPiece,2)}`],
+    ['Costo totale', `€ ${fmt(g.costPiece*q,2)}`],
+    ['Filamento / energia', `€ ${fmt(g.costFil*q,2)} · € ${fmt(g.costEn*q,2)}`],
+    ['Magneti totali', p.magCount*g.cells*q],
+    ['Viti totali', g.useScrews ? g.cells*q : '—'],
+    ['Volume di cavità', g.isBox ? `${fmt(g.cavity/1000)} cm³` : '—'],
+  ];
+  $('stats').innerHTML = items.map(([k,v]) =>
+    `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');
+}
+
+function renderPreview(p,g){
+  const VW=420, VH=300, pad=34;
+  const s = Math.min((VW-2*pad)/g.W, (VH-2*pad)/g.D);
+  const w = g.W*s, d = g.D*s, ox = (VW-w)/2, oy = (VH-d)/2;
+  let o = `<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7ee8d0"/><stop offset="1" stop-color="#9d8cff"/></linearGradient></defs>`;
+  o += `<rect x="${ox}" y="${oy}" width="${w}" height="${d}" rx="${g.r*s}" fill="url(#lg)" fill-opacity=".28" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>`;
+  if (g.isBox) {
+    o += `<rect x="${ox+p.wall*s}" y="${oy+p.wall*s}" width="${w-2*p.wall*s}" height="${d-2*p.wall*s}" rx="${Math.max(0,g.r-p.wall)*s}" fill="rgba(5,8,20,.55)"/>`;
+  }
+  for (let i=0;i<p.nx;i++) for (let j=0;j<p.ny;j++) {
+    const cx = ox + ((i+.5)*p.pitch - p.gap/2)*s;
+    const cy = oy + ((j+.5)*p.pitch - p.gap/2)*s;
+    let pts = [];
+    if (p.magCount === 2) pts = [[-1,0],[1,0]];
+    if (p.magCount === 4) pts = [[-1,-1],[1,-1],[-1,1],[1,1]];
+    pts.forEach(([sx,sy]) => {
+      o += `<circle cx="${cx+sx*p.magOff*s}" cy="${cy+sy*p.magOff*s}" r="${p.magD/2*s}" fill="#fff" fill-opacity=".85"/>`;
+    });
+    if (g.useScrews) {
+      o += `<circle cx="${cx}" cy="${cy}" r="${p.csk/2*s}" fill="none" stroke="rgba(255,255,255,.5)" stroke-dasharray="3 3"/>`;
+      o += `<circle cx="${cx}" cy="${cy}" r="${p.screwD/2*s}" fill="#0b0f1e"/>`;
+    }
+  }
+  o += `<text x="${VW/2}" y="${VH-10}" text-anchor="middle" fill="#aab3c8" font-size="13">${fmt(g.W)} mm</text>`;
+  o += `<text x="${ox+w+8}" y="${oy+d/2}" fill="#aab3c8" font-size="13" transform="rotate(90 ${ox+w+8} ${oy+d/2})">${fmt(g.D)} mm</text>`;
+  $('preview').innerHTML = o;
+}
+
+function renderWarn(p,g){
+  const L = [];
+  if (g.W>BED.x || g.D>BED.y || p.height>BED.z)
+    L.push(['bad', "Supera il piatto dell'A1 mini (180 × 180 × 180 mm): riduci celle, passo o altezza."]);
+  if (p.type==='box' && p.height <= p.floor + p.layer)
+    L.push(['bad', 'Altezza troppo bassa per il fondo scelto: il cassetto non avrebbe cavità.']);
+  if (p.wall < 2*p.nozzle)
+    L.push(['warn-l', `Pareti sotto due linee di ugello (${fmt(2*p.nozzle)} mm): parete fragile.`]);
+  if (p.layer > 0.8*p.nozzle)
+    L.push(['warn-l', "Layer oltre l'80% dell'ugello: qualità di superficie ridotta."]);
+  if (p.magCount>0 && p.magOff + p.magD/2 > p.pitch/2 - 1.5)
+    L.push(['warn-l', 'Magneti vicini al bordo della cella: aumenta il passo o riduci la distanza dal centro.']);
+  if (p.infill < 5)
+    L.push(['warn-l', 'Riempimento sotto il 5%: pezzo fragile, consigliato almeno 10%.']);
+  if (p.type==='base' && p.screws && p.csk > p.pitch - 2*p.wall)
+    L.push(['warn-l', 'Svasatura troppo grande per il passo scelto.']);
+  if (g.perPlate===0 && g.W<=BED.x && g.D<=BED.y)
+    L.push(['warn-l', 'Il pezzo entra nel piatto ma non con il margine di 4 mm fra un pezzo e l\'altro.']);
+  if (!L.length) L.push(['ok', 'Parametri coerenti: il pezzo rientra nel piatto e rispetta i minimi.']);
+  $('warn').innerHTML = L.map(([c,t]) => `<li class="${c}">${t}</li>`).join('');
+}
+
+function toScad(p){
+  const b = v => v ? 1 : 0;
+  return `// OpenGrid · generato da OpenGrid Forge (Bambu Lab A1 mini)
+// Modifica i parametri qui sotto. F6 per l'anteprima, F7 per esportare l'STL.
+
+type      = "${p.type}";      // base | tile | box
+pitch     = ${p.pitch};       // passo griglia (mm)
+nx        = ${p.nx};          // celle in X
+ny        = ${p.ny};          // celle in Y
+h         = ${p.height};      // altezza (mm)
+wall      = ${p.wall};        // spessore pareti (mm)
+floor_t   = ${p.floor};       // fondo / skin (mm)
+r         = ${p.radius};      // raggio angoli (mm)
+gap       = ${p.gap};         // tolleranza fra tessere (mm)
+
+mag_count = ${p.magCount};    // magneti per cella: 0, 2 o 4
+mag_d     = ${p.magD};        // diametro magnete (mm)
+mag_depth = ${p.magDepth};    // profondità foro (mm)
+mag_off   = ${p.magOff};      // distanza magneti dal centro cella (mm)
+
+screws    = ${b(p.screws)};   // fori vite per cella (solo tipo base)
+screw_d   = ${p.screwD};      // diametro vite (mm)
+csk       = ${p.csk};         // diametro svasatura (mm)
+
+$fn = 48;
+
+W = nx*pitch - gap;
+D = ny*pitch - gap;
+R = min(r, W/2, D/2);
+use_screws = (type == "base" && screws == 1);
+
+module rbox(w, d, hh, rr) {
+  hull() for (x = [rr, w-rr]) for (y = [rr, d-rr])
+    translate([x, y, 0]) cylinder(r = rr, h = hh);
+}
+
+module mag() {
+  cylinder(d = mag_d + 0.2, h = mag_depth + 0.01);
+}
+
+module cell_holes() {
+  for (i = [0:nx-1]) for (j = [0:ny-1])
+    translate([(i+0.5)*pitch - gap/2, (j+0.5)*pitch - gap/2, -0.01]) {
+      if (mag_count == 2) for (sx = [-1, 1]) translate([sx*mag_off, 0, 0]) mag();
+      if (mag_count == 4) for (sx = [-1, 1]) for (sy = [-1, 1]) translate([sx*mag_off, sy*mag_off, 0]) mag();
+      if (use_screws) {
+        cylinder(d = screw_d, h = h + 1);
+        translate([0, 0, h - (csk - screw_d)/2]) cylinder(d1 = screw_d, d2 = csk, h = (csk - screw_d)/2 + 0.01);
+      }
+    }
+}
+
+difference() {
+  rbox(W, D, h, R);
+  if (type == "box") translate([wall, wall, floor_t]) rbox(W - 2*wall, D - 2*wall, h, max(R - wall, 0.5));
+  cell_holes();
+}
+`;
+}
+
+function download(name, text, mime){
+  const blob = new Blob([text], {type: mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function update(){
+  const p = readP();
+  const g = geom(p);
+  renderPreview(p, g);
+  renderStats(p, g);
+  renderWarn(p, g);
+}
+
+buildForm();
+document.querySelectorAll('[data-preset]').forEach(b =>
+  b.addEventListener('click', () => setVals(PRESETS[b.dataset.preset])));
+
+$('dlScad').addEventListener('click', () => {
+  const p = readP();
+  download(`opengrid_${p.type}_${p.nx}x${p.ny}.scad`, toScad(p), 'text/plain');
+});
+$('dlJson').addEventListener('click', () => {
+  download('opengrid_parametri.json', JSON.stringify(readP(), null, 2), 'application/json');
+});
+$('copy').addEventListener('click', async () => {
+  const btn = $('copy');
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(readP(), null, 2));
+    btn.textContent = 'Copiato ✓';
+  } catch (e) {
+    btn.textContent = 'Copia non disponibile';
+  }
+  setTimeout(() => btn.textContent = 'Copia parametri', 1600);
+});
+
+update();
+</script>
+</body>
+</html>
